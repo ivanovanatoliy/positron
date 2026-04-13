@@ -96,6 +96,13 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 		}
 	}, []);
 
+	const clearWidthOverride = useCallback(() => {
+		const container = containerRef.current;
+		if (container) {
+			container.style.width = '';
+		}
+	}, []);
+
 	useImperativeHandle(ref, () => ({
 		focusFindInput() {
 			findInputRef.current?.focus();
@@ -267,6 +274,7 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 					invert
 					showSash
 					onBeginResize={handleBeginResize}
+					onDoubleClick={clearWidthOverride}
 					onResize={handleResize}
 				/>
 			</div>

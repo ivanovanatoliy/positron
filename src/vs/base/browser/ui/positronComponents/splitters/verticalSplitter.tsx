@@ -35,6 +35,7 @@ type VerticalSplitterBaseProps = | {
 	readonly showSash?: boolean;
 	readonly onBeginResize: () => VerticalSplitterResizeParams;
 	readonly onResize: (width: number) => void;
+	readonly onDoubleClick?: () => void;
 };
 
 /**
@@ -143,6 +144,7 @@ export const VerticalSplitter = ({
 	onCollapsedChanged,
 	onBeginResize,
 	onResize,
+	onDoubleClick,
 }: VerticalSplitterProps) => {
 	// Context hooks.
 	const services = usePositronReactServicesContext();
@@ -392,6 +394,7 @@ export const VerticalSplitter = ({
 				width: splitterWidth
 			}}
 		>
+			{/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
 			<div
 				ref={sashRef}
 				className='sash'
@@ -399,6 +402,7 @@ export const VerticalSplitter = ({
 					left: collapsible ? -1 : -(sashWidth / 2),
 					width: collapsible ? sashWidth + 2 : sashWidth
 				}}
+				onDoubleClick={onDoubleClick}
 				onPointerDown={sashPointerDownHandler}
 				onPointerEnter={sashPointerEnterHandler}
 				onPointerLeave={sashPointerLeaveHandler}
