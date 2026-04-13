@@ -7,7 +7,7 @@
 import './NotebookCodeCell.css';
 
 // React.
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 
 // Other dependencies.
 import { NotebookCellOutputs, ParsedTextOutput } from '../PositronNotebookCells/IPositronNotebookCell.js';
@@ -66,21 +66,23 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 	const layout = notebookOptions.getLayoutConfiguration();
 	const outputsInnerRef = React.useRef<HTMLDivElement>(null);
 	useScrollingIndicator(outputsInnerRef);
-	const [heightOverride, setHeightOverride] = useState<number | undefined>(undefined);
 
 	// Per-cell scrolling override takes precedence over global setting.
 	const outputScrolling = perCellScrolling ?? layout.outputScrolling;
 
-	// Reset height override when outputs change (new execution) or scrolling mode toggles
-	const prevOutputsRef = React.useRef(outputs);
-	const prevScrollingRef = React.useRef(outputScrolling);
-	if (prevOutputsRef.current !== outputs || prevScrollingRef.current !== outputScrolling) {
-		prevOutputsRef.current = outputs;
-		prevScrollingRef.current = outputScrolling;
-		if (heightOverride !== undefined) {
-			setHeightOverride(undefined);
+	const clearHeightOverride = useCallback(() => {
+		const el = outputsInnerRef.current;
+		if (el) {
+			el.style.height = '';
+			el.style.maxHeight = '';
+			el.classList.remove('height-override');
 		}
-	}
+	}, []);
+
+	// Reset height override when outputs change (new execution) or scrolling mode toggles.
+	useEffect(() => {
+		clearHeightOverride();
+	}, [outputs, outputScrolling, clearHeightOverride]);
 
 	const onBeginResize = useCallback((): HorizontalSplitterResizeParams => {
 		const el = outputsInnerRef.current;
@@ -98,11 +100,6 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 			el.style.maxHeight = height + 'px';
 			el.classList.add('height-override');
 		}
-		setHeightOverride(height);
-	}, []);
-
-	const onResetHeight = useCallback(() => {
-		setHeightOverride(undefined);
 	}, []);
 
 	// Update the output overflow context key.
@@ -218,13 +215,8 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 					'positron-notebook-scrollable',
 					'positron-notebook-scrollable-fade',
 					{ 'output-scrolling': outputScrolling },
-					{ 'height-override': heightOverride !== undefined }
-				)}
-					style={heightOverride !== undefined ? {
-						maxHeight: heightOverride,
-						height: heightOverride
-					} : undefined}
-				>
+				)}>
+
 					{isCollapsed
 						? <CollapsedOutputLabel onExpand={handleShowHiddenOutput} />
 						: outputs?.map((output) => (
@@ -247,7 +239,7 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 					<HorizontalSplitter
 						showResizeIndicator
 						onBeginResize={onBeginResize}
-						onDoubleClick={onResetHeight}
+						onDoubleClick={clearHeightOverride}
 						onResize={onResize}
 					/>
 				}
