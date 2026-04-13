@@ -20,7 +20,7 @@ import { Codicon } from '../../../../../../base/common/codicons.js';
 import { localize } from '../../../../../../nls.js';
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
 import { IContextViewService } from '../../../../../../platform/contextview/browser/contextView.js';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { KeyCode, KeyMod } from '../../../../../../base/common/keyCodes.js';
 import { VerticalSplitter, VerticalSplitterResizeParams } from '../../../../../../base/browser/ui/positronComponents/splitters/verticalSplitter.js';
 
@@ -78,7 +78,6 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
 	const replaceButtonRef = useRef<HTMLButtonElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
-	const [widgetWidth, setWidgetWidth] = useState<number | undefined>(undefined);
 
 	const handleBeginResize = useCallback((): VerticalSplitterResizeParams => {
 		const container = containerRef.current;
@@ -95,7 +94,6 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 		if (container) {
 			container.style.width = width + 'px';
 		}
-		setWidgetWidth(width);
 	}, []);
 
 	useImperativeHandle(ref, () => ({
@@ -263,7 +261,6 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 		<div
 			ref={containerRef}
 			className={`positron-find-widget${isVisible ? ' visible' : ''}${hasNoResults ? ' no-results' : ''}`}
-			style={widgetWidth !== undefined ? { width: widgetWidth } : undefined}
 		>
 			<div className='find-widget-sash'>
 				<VerticalSplitter
