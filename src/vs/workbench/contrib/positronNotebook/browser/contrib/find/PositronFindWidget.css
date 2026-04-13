@@ -144,10 +144,8 @@
 /* Resize sash on the left edge */
 .positron-find-widget .find-widget-sash {
 	position: absolute;
-	left: -2px;
+	left: 0;
 	top: 0;
 	bottom: 0;
-	width: 4px;
-	cursor: ew-resize;
-	touch-action: none;
+	width: 0;
 }

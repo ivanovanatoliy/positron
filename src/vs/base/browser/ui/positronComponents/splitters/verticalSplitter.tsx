@@ -289,7 +289,7 @@ export const VerticalSplitter = ({
 
 		// Setup the resize state.
 		const resizeParams = onBeginResize();
-		const startingWidth = collapsed ? sashWidth : resizeParams.startingWidth;
+		const startingWidth = (collapsible && collapsed) ? sashWidth : resizeParams.startingWidth;
 		const target = DOM.getWindow(e.currentTarget).document.body;
 		const clientX = e.clientX;
 		const styleSheet = createStyleSheet(target);
@@ -339,8 +339,8 @@ export const VerticalSplitter = ({
 			// Perform the resize
 			onResize(newWidth);
 
-			// Set the collapsed state.
-			if (newCollapsed !== collapsedRef.current) {
+			// Set the collapsed state (only when the splitter is collapsible).
+			if (collapsible && newCollapsed !== collapsedRef.current) {
 				setCollapsed(newCollapsed);
 				onCollapsedChanged?.(newCollapsed);
 			}

@@ -17,6 +17,10 @@ import { IContextViewService } from '../../../../../../../platform/contextview/b
 import { unthemedInboxStyles } from '../../../../../../../base/browser/ui/inputbox/inputBox.js';
 import { unthemedToggleStyles } from '../../../../../../../base/browser/ui/toggle/toggle.js';
 import { PositronFindWidget } from '../../../../browser/contrib/find/PositronFindWidget.js';
+import { PositronReactServicesContext } from '../../../../../../../base/browser/positronReactRendererContext.js';
+import { PositronReactServices } from '../../../../../../../base/browser/positronReactServices.js';
+import { Event } from '../../../../../../../base/common/event.js';
+import { IConfigurationService } from '../../../../../../../platform/configuration/common/configuration.js';
 
 class PositronFindWidgetFixture {
 	constructor(public readonly container: HTMLDivElement) { }
@@ -99,44 +103,53 @@ suite('PositronFindWidget', () => {
 	let onReplaceInputFocus: sinon.SinonStub;
 	let onReplaceInputBlur: sinon.SinonStub;
 
+	const services = {
+		configurationService: {
+			getValue: () => 4,
+			onDidChangeConfiguration: Event.None,
+		} as Partial<IConfigurationService>,
+	} as unknown as PositronReactServices;
+
 	function renderWidget({ useReplace } = { useReplace: false }) {
 		const container = render(
-			<PositronFindWidget
-				contextKeyService={new MockContextKeyService()}
-				// ContextViewService is only used by FindInput for validation message
-				// popups, which these tests don't trigger.
-				contextViewService={{} as IContextViewService}
-				findInputOptions={{
-					label: 'Find',
-					inputBoxStyles: unthemedInboxStyles,
-					toggleStyles: unthemedToggleStyles,
-				}}
-				findText={findText}
-				isVisible={isVisible}
-				matchCase={matchCase}
-				matchCount={matchCount}
-				matchIndex={matchIndex}
-				matchWholeWord={matchWholeWord}
-				replace={useReplace ? {
-					isVisible: replaceIsVisible,
-					replaceText,
-					preserveCase,
-					replaceInputOptions: {
-						label: 'Replace',
+			<PositronReactServicesContext.Provider value={services}>
+				<PositronFindWidget
+					contextKeyService={new MockContextKeyService()}
+					// ContextViewService is only used by FindInput for validation message
+					// popups, which these tests don't trigger.
+					contextViewService={{} as IContextViewService}
+					findInputOptions={{
+						label: 'Find',
 						inputBoxStyles: unthemedInboxStyles,
 						toggleStyles: unthemedToggleStyles,
-					},
-					onReplace,
-					onReplaceAll,
-					onReplaceInputFocus,
-					onReplaceInputBlur,
-				} : undefined}
-				useRegex={useRegex}
-				onFindInputBlur={onFindInputBlur}
-				onFindInputFocus={onFindInputFocus}
-				onNextMatch={onNextMatch}
-				onPreviousMatch={onPreviousMatch}
-			/>
+					}}
+					findText={findText}
+					isVisible={isVisible}
+					matchCase={matchCase}
+					matchCount={matchCount}
+					matchIndex={matchIndex}
+					matchWholeWord={matchWholeWord}
+					replace={useReplace ? {
+						isVisible: replaceIsVisible,
+						replaceText,
+						preserveCase,
+						replaceInputOptions: {
+							label: 'Replace',
+							inputBoxStyles: unthemedInboxStyles,
+							toggleStyles: unthemedToggleStyles,
+						},
+						onReplace,
+						onReplaceAll,
+						onReplaceInputFocus,
+						onReplaceInputBlur,
+					} : undefined}
+					useRegex={useRegex}
+					onFindInputBlur={onFindInputBlur}
+					onFindInputFocus={onFindInputFocus}
+					onNextMatch={onNextMatch}
+					onPreviousMatch={onPreviousMatch}
+				/>
+			</PositronReactServicesContext.Provider>
 		);
 		const widgetContainer = container.querySelector<HTMLDivElement>('.positron-find-widget');
 		assert.ok(widgetContainer, 'Expected PositronFindWidget to be rendered');

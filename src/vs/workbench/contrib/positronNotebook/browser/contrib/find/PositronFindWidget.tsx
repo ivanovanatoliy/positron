@@ -22,8 +22,7 @@ import { IContextKeyService } from '../../../../../../platform/contextkey/common
 import { IContextViewService } from '../../../../../../platform/contextview/browser/contextView.js';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { KeyCode, KeyMod } from '../../../../../../base/common/keyCodes.js';
-import { getWindow } from '../../../../../../base/browser/dom.js';
-import { createStyleSheet } from '../../../../../../base/browser/domStylesheets.js';
+import { VerticalSplitter, VerticalSplitterResizeParams } from '../../../../../../base/browser/ui/positronComponents/splitters/verticalSplitter.js';
 
 // Localized strings
 const previousMatchLabel = localize('positronNotebook.find.previousMatch', "Previous Match");
@@ -81,41 +80,22 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [widgetWidth, setWidgetWidth] = useState<number | undefined>(undefined);
 
-	const sashPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-		if (e.pointerType === 'mouse' && e.buttons !== 1) {
-			return;
-		}
-		e.preventDefault();
-
-		const sash = e.currentTarget;
+	const handleBeginResize = useCallback((): VerticalSplitterResizeParams => {
 		const container = containerRef.current;
-		if (!container) {
-			return;
+		const parentWidth = container?.parentElement?.offsetWidth ?? 1000;
+		return {
+			minimumWidth: FIND_WIDGET_MIN_WIDTH,
+			maximumWidth: parentWidth - 18,
+			startingWidth: container?.offsetWidth ?? FIND_WIDGET_MIN_WIDTH,
+		};
+	}, []);
+
+	const handleResize = useCallback((width: number) => {
+		const container = containerRef.current;
+		if (container) {
+			container.style.width = width + 'px';
 		}
-
-		const body = getWindow(sash).document.body;
-		const startX = e.clientX;
-		const startWidth = container.offsetWidth;
-		const styleSheet = createStyleSheet(body);
-
-		const onPointerMove = (me: PointerEvent) => {
-			me.preventDefault();
-			// Left-edge sash: dragging left grows the widget.
-			const newWidth = Math.max(FIND_WIDGET_MIN_WIDTH, startWidth - (me.clientX - startX));
-			styleSheet.textContent = `* { cursor: ew-resize !important; user-select: none !important; }`;
-			container.style.width = newWidth + 'px';
-			setWidgetWidth(newWidth);
-		};
-
-		const onLostCapture = () => {
-			sash.removeEventListener('pointermove', onPointerMove);
-			sash.removeEventListener('lostpointercapture', onLostCapture);
-			body.removeChild(styleSheet);
-		};
-
-		sash.setPointerCapture(e.pointerId);
-		sash.addEventListener('pointermove', onPointerMove);
-		sash.addEventListener('lostpointercapture', onLostCapture);
+		setWidgetWidth(width);
 	}, []);
 
 	useImperativeHandle(ref, () => ({
@@ -285,7 +265,14 @@ export const PositronFindWidget = forwardRef<PositronFindWidgetHandle, PositronF
 			className={`positron-find-widget${isVisible ? ' visible' : ''}${hasNoResults ? ' no-results' : ''}`}
 			style={widgetWidth !== undefined ? { width: widgetWidth } : undefined}
 		>
-			<div className='find-widget-sash' onPointerDown={sashPointerDown} />
+			<div className='find-widget-sash'>
+				<VerticalSplitter
+					invert
+					showSash
+					onBeginResize={handleBeginResize}
+					onResize={handleResize}
+				/>
+			</div>
 			{props.replace && (
 				<ActionButton
 					ariaLabel={toggleReplaceLabel}
