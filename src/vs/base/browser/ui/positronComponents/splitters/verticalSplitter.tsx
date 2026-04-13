@@ -296,11 +296,17 @@ export const VerticalSplitter = ({
 		const clientX = e.clientX;
 		const styleSheet = createStyleSheet(target);
 
+		// Track whether any meaningful drag occurred, so we can distinguish
+		// a click (or double-click) from a drag on pointer release.
+		let didDrag = false;
+
 		/**
 		 * pointermove event handler.
 		 * @param e A PointerEvent that describes a user interaction with the pointer.
 		 */
 		const pointerMoveHandler = (e: PointerEvent) => {
+			didDrag = true;
+
 			// Consume the event.
 			e.preventDefault();
 			e.stopPropagation();
@@ -333,9 +339,9 @@ export const VerticalSplitter = ({
 				cursor = isMacintosh ? 'col-resize' : 'ew-resize';
 			}
 
-			// Set the cursor.
+			// Set the cursor and disable text selection during the resize operation.
 			if (cursor) {
-				styleSheet.textContent = `* { cursor: ${cursor} !important; }`;
+				styleSheet.textContent = `* { cursor: ${cursor} !important; user-select: none !important; }`;
 			}
 
 			// Perform the resize
@@ -353,9 +359,6 @@ export const VerticalSplitter = ({
 		 * @param e A PointerEvent that describes a user interaction with the pointer.
 		 */
 		const lostPointerCaptureHandler = (e: PointerEvent) => {
-			// Handle the last possible move change.
-			pointerMoveHandler(e);
-
 			// Remove our pointer event handlers.
 			// @ts-ignore
 			target.removeEventListener('pointermove', pointerMoveHandler);
@@ -365,14 +368,22 @@ export const VerticalSplitter = ({
 			// Remove the style sheet.
 			target.removeChild(styleSheet);
 
+			// Only commit the final width if the user actually dragged.
+			// This avoids interfering with click and double-click interactions.
+			if (didDrag) {
+				pointerMoveHandler(e);
+			}
+
 			// Clear the resizing flag.
 			setResizing(false);
 			hoveringDelayer.cancel();
 			setHovering(isPointInsideElement(e.clientX, e.clientY, sashRef.current));
 		};
 
-		// Set the dragging flag
+		// Set the dragging flag and show hover indicator immediately.
 		setResizing(true);
+		hoveringDelayer.cancel();
+		setHovering(true);
 
 		// Set the capture target of future pointer events to be the current target and add our
 		// pointer event handlers.
