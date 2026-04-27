@@ -299,7 +299,10 @@ export interface ILanguageRuntimePackage {
 	/** Publication/release date */
 	publishedDate?: string;
 
+	/** Optional short description or summary. */
 	description?: string;
+
+	/** Optional package author. */
 	author?: string;
 }
 
