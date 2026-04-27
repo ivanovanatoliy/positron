@@ -43,8 +43,7 @@ export interface IPositronPackagesService {
 	readonly itemSize: PackagesItemSize;
 
 	/**
-	 * Sets the item size mode for the packages list. The choice is persisted
-	 * globally (per-user).
+	 * Sets the item size mode for the packages list.
 	 */
 	setItemSize(itemSize: PackagesItemSize): void;
 
