@@ -10,13 +10,12 @@ import './NotebookCodeCell.css';
 import React, { useCallback, useEffect, useMemo } from 'react';
 
 // Other dependencies.
-import { NotebookCellOutputs, ParsedTextOutput } from '../PositronNotebookCells/IPositronNotebookCell.js';
-import { isParsedTextOutput } from '../getOutputContents.js';
+import { NotebookCellOutputs } from '../PositronNotebookCells/IPositronNotebookCell.js';
+import { getPlainTextOutputContent, isParsedTextOutput } from '../getOutputContents.js';
 import { useObservedValue, useDebouncedObservedValue } from '../useObservedValue.js';
 import { CellEditorMonacoWidget } from './CellEditorMonacoWidget.js';
 import { localize } from '../../../../../nls.js';
 import { positronClassNames } from '../../../../../base/common/positronUtilities.js';
-import { removeAnsiEscapeCodes } from '../../../../../base/common/strings.js';
 import { CellTextOutput } from './CellTextOutput.js';
 import { NotebookCellWrapper } from './NotebookCellWrapper.js';
 import { PositronNotebookCodeCell } from '../PositronNotebookCells/PositronNotebookCodeCell.js';
@@ -196,11 +195,7 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 								getActiveWindow().document.execCommand('copy');
 							} else {
 								// Fall back to copying all text output from the cell
-								const textContent = outputs
-									.filter(o => isParsedTextOutput(o.parsed))
-									.map(o => removeAnsiEscapeCodes((o.parsed as ParsedTextOutput).content))
-									.join('\n');
-								services.clipboardService.writeText(textContent);
+								services.clipboardService.writeText(getPlainTextOutputContent(outputs));
 							}
 						}
 					},

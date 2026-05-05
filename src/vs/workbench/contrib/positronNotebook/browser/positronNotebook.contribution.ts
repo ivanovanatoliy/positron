@@ -15,8 +15,7 @@ import './SelectPositronNotebookKernelAction.js';
 import './contrib/visualize/VisualizeAction.js';
 
 import { isCopyImageMenuArg, toBase64DataUrl } from './copyImageUtils.js';
-import { isParsedTextOutput } from './getOutputContents.js';
-import { removeAnsiEscapeCodes } from '../../../../base/common/strings.js';
+import { getPlainTextOutputContent } from './getOutputContents.js';
 import { getActiveWindow, isEditableElement, isHTMLElement } from '../../../../base/browser/dom.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
@@ -69,7 +68,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { UpdateNotebookWorkingDirectoryAction } from './UpdateNotebookWorkingDirectoryAction.js';
 import { IPositronNotebookInstance } from './IPositronNotebookInstance.js';
-import { IPositronNotebookCell, ParsedTextOutput } from './PositronNotebookCells/IPositronNotebookCell.js';
+import { IPositronNotebookCell } from './PositronNotebookCells/IPositronNotebookCell.js';
 import { PositronNotebookPromptContribution } from './positronNotebookPrompt.js';
 import { ActiveNotebookHasRunningRuntime } from '../../runtimeNotebookKernel/common/activeRuntimeNotebookContextManager.js';
 import { NotebookAction2 } from './NotebookAction2.js';
@@ -1817,11 +1816,8 @@ export class CopyOutputAction extends NotebookAction2 {
 		}
 
 		// Priority 3: Copy all text output content
-		const textOutputs = outputs.filter(o => isParsedTextOutput(o.parsed));
-		if (textOutputs.length > 0) {
-			const textContent = textOutputs
-				.map(o => removeAnsiEscapeCodes((o.parsed as ParsedTextOutput).content))
-				.join('\n');
+		const textContent = getPlainTextOutputContent(outputs);
+		if (textContent.length > 0) {
 			await clipboardService.writeText(textContent);
 			return;
 		}
