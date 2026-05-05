@@ -96,7 +96,9 @@ export function NotebookCellWrapper({ cell, children }: {
 			//    (markdown cells should still get container focus since their editor unmounts)
 			!wasEditingCodeCell &&
 			// 3. The find widget is focused (to keep focus in the find input)
-			!findWidgetFocused) {
+			!findWidgetFocused &&
+			// 4. Focus is already inside this cell (e.g. on the output section)
+			!cellElement.contains(document.activeElement)) {
 			cellElement.focus();
 		}
 	}, [isActiveCell, selectionStatus, cellElement, cell, notebookInstance]);
