@@ -171,6 +171,21 @@ describe('Notebook output focus state', () => {
 			outputSection.blur();
 			expect(contextKeyService.getContextKeyValue(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key)).toBe(false);
 		});
+
+		it('keeps positronNotebookOutputFocused true when focus moves to a child element', () => {
+			renderCellWithOutput();
+
+			const outputSection = screen.getByTestId('cell-output');
+			outputSection.focus();
+			expect(contextKeyService.getContextKeyValue(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key)).toBe(true);
+
+			// Simulate focus moving to a child (e.g. a link in HTML output)
+			const child = document.createElement('button');
+			outputSection.appendChild(child);
+			child.focus();
+
+			expect(contextKeyService.getContextKeyValue(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key)).toBe(true);
+		});
 	});
 
 	describe('Focus preservation across cells', () => {
