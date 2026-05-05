@@ -15,7 +15,7 @@ import './SelectPositronNotebookKernelAction.js';
 import './contrib/visualize/VisualizeAction.js';
 
 import { isCopyImageMenuArg, toBase64DataUrl } from './copyImageUtils.js';
-import { getPlainTextOutputContent } from './getOutputContents.js';
+import { getPlainTextOutputContent, isParsedTextOutput } from './getOutputContents.js';
 import { getActiveWindow, isEditableElement, isHTMLElement } from '../../../../base/browser/dom.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
@@ -1816,9 +1816,8 @@ export class CopyOutputAction extends NotebookAction2 {
 		}
 
 		// Priority 3: Copy all text output content
-		const textContent = getPlainTextOutputContent(outputs);
-		if (textContent.length > 0) {
-			await clipboardService.writeText(textContent);
+		if (outputs.some(o => isParsedTextOutput(o.parsed))) {
+			await clipboardService.writeText(getPlainTextOutputContent(outputs));
 			return;
 		}
 	}
