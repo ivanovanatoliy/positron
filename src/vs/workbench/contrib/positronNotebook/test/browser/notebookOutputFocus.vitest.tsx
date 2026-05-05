@@ -16,12 +16,12 @@ import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
 import { ISize } from '../../../../../base/browser/positronReactRenderer.js';
 import { IScopedContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
-import { POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
+import { POSITRON_NOTEBOOK_CELL_HAS_OUTPUTS, POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
 import { NotebookInstanceProvider } from '../../browser/NotebookInstanceProvider.js';
 import { EnvironentProvider } from '../../browser/EnvironmentProvider.js';
 import { NotebookCodeCell } from '../../browser/notebookCells/NotebookCodeCell.js';
 import { CellKind } from '../../../notebook/common/notebookCommon.js';
-import { CopyOutputImageAction } from '../../browser/positronNotebook.contribution.js';
+import { CopyOutputAction } from '../../browser/positronNotebook.contribution.js';
 import { createTestPositronNotebookInstance, TestCellInput } from './testPositronNotebookInstance.js';
 import { CellSelectionType } from '../../browser/selectionMachine.js';
 import { PositronNotebookCodeCell } from '../../browser/PositronNotebookCells/PositronNotebookCodeCell.js';
@@ -216,13 +216,13 @@ describe('Notebook output focus state', () => {
 		});
 	});
 
-	describe('CopyOutputImageAction keybinding', () => {
-		it('declares Cmd+C keybinding when output is focused and cell has exactly one image output', () => {
-			const action = new CopyOutputImageAction();
+	describe('CopyOutputAction keybinding', () => {
+		it('declares Cmd+C keybinding when output is focused and cell has outputs', () => {
+			const action = new CopyOutputAction();
 
 			const keybinding = action.desc.keybinding;
 			if (!keybinding || Array.isArray(keybinding)) {
-				throw new Error('Expected CopyOutputImageAction to declare a single keybinding');
+				throw new Error('Expected CopyOutputAction to declare a single keybinding');
 			}
 
 			expect(keybinding.primary).toBe(KeyMod.CtrlCmd | KeyCode.KeyC);
@@ -231,13 +231,13 @@ describe('Notebook output focus state', () => {
 			expect(whenClause).toBeDefined();
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_EDITOR_FOCUSED.key);
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key);
-			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key);
+			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_CELL_HAS_OUTPUTS.key);
 			expect(whenClause?.serialize()).toContain(`!${POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED.key}`);
 		});
 
 		it('has the correct action ID', () => {
-			const action = new CopyOutputImageAction();
-			expect(action.desc.id).toBe('positronNotebook.cell.copyOutputImage');
+			const action = new CopyOutputAction();
+			expect(action.desc.id).toBe('positronNotebook.cell.copyOutput');
 		});
 	});
 });

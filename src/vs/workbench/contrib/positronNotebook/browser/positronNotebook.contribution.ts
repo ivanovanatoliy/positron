@@ -15,6 +15,9 @@ import './SelectPositronNotebookKernelAction.js';
 import './contrib/visualize/VisualizeAction.js';
 
 import { isCopyImageMenuArg, toBase64DataUrl } from './copyImageUtils.js';
+import { isParsedTextOutput } from './getOutputContents.js';
+import { removeAnsiEscapeCodes } from '../../../../base/common/strings.js';
+import { getActiveWindow } from '../../../../base/browser/dom.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -66,7 +69,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { UpdateNotebookWorkingDirectoryAction } from './UpdateNotebookWorkingDirectoryAction.js';
 import { IPositronNotebookInstance } from './IPositronNotebookInstance.js';
-import { IPositronNotebookCell } from './PositronNotebookCells/IPositronNotebookCell.js';
+import { IPositronNotebookCell, ParsedTextOutput } from './PositronNotebookCells/IPositronNotebookCell.js';
 import { PositronNotebookPromptContribution } from './positronNotebookPrompt.js';
 import { ActiveNotebookHasRunningRuntime } from '../../runtimeNotebookKernel/common/activeRuntimeNotebookContextManager.js';
 import { NotebookAction2 } from './NotebookAction2.js';
@@ -1748,7 +1751,72 @@ registerAction2(class extends NotebookAction2 {
 	}
 });
 
-// Copy output image to clipboard
+// Copy output (unified Cmd+C when output is focused)
+export class CopyOutputAction extends NotebookAction2 {
+	constructor() {
+		super({
+			id: PositronNotebookActionId.CopyOutput,
+			title: localize2('positronNotebook.cell.copyOutput', "Copy Output"),
+			grabFocusOnRun: false,
+			keybinding: {
+				primary: KeyMod.CtrlCmd | KeyCode.KeyC,
+				when: ContextKeyExpr.and(
+					POSITRON_NOTEBOOK_EDITOR_FOCUSED,
+					POSITRON_NOTEBOOK_OUTPUT_FOCUSED,
+					POSITRON_NOTEBOOK_CELL_HAS_OUTPUTS,
+					POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED.toNegated(),
+				),
+				weight: KeybindingWeight.EditorContrib,
+			},
+		});
+	}
+
+	override async runNotebookAction(notebook: IPositronNotebookInstance, accessor: ServicesAccessor): Promise<void> {
+		const clipboardService = accessor.get(IClipboardService);
+		const logService = accessor.get(ILogService);
+		const notificationService = accessor.get(INotificationService);
+
+		const state = notebook.selectionStateMachine.state.get();
+		const cell = getActiveCell(state);
+		if (!cell?.isCodeCell()) {
+			return;
+		}
+
+		const outputs = cell.outputs.get();
+
+		// Priority 1: If there's a text selection within the output, copy it
+		const selection = getActiveWindow().document.getSelection();
+		if (selection && selection.type === 'Range') {
+			getActiveWindow().document.execCommand('copy');
+			return;
+		}
+
+		// Priority 2: If the cell has exactly one image output, copy the image
+		const imageOutputs = outputs.filter(o => o.parsed.type === 'image');
+		if (imageOutputs.length === 1 && imageOutputs[0].parsed.type === 'image') {
+			try {
+				await clipboardService.writeImage(toBase64DataUrl(imageOutputs[0].parsed.dataUrl));
+			} catch (err) {
+				logService.error('Failed to copy image to clipboard:', err);
+				notificationService.error(localize('copyImageFailed', "Failed to copy image to clipboard"));
+			}
+			return;
+		}
+
+		// Priority 3: Copy all text output content
+		const textOutputs = outputs.filter(o => isParsedTextOutput(o.parsed));
+		if (textOutputs.length > 0) {
+			const textContent = textOutputs
+				.map(o => removeAnsiEscapeCodes((o.parsed as ParsedTextOutput).content))
+				.join('\n');
+			await clipboardService.writeText(textContent);
+			return;
+		}
+	}
+}
+registerAction2(CopyOutputAction);
+
+// Copy output image to clipboard (menu-driven, e.g. right-click on specific image)
 export class CopyOutputImageAction extends NotebookAction2 {
 	constructor() {
 		super({
@@ -1756,16 +1824,6 @@ export class CopyOutputImageAction extends NotebookAction2 {
 			title: localize2('positronNotebook.cell.copyOutputImage', "Copy Image"),
 			icon: ThemeIcon.fromId('copy'),
 			grabFocusOnRun: false,
-			keybinding: {
-				primary: KeyMod.CtrlCmd | KeyCode.KeyC,
-				when: ContextKeyExpr.and(
-					POSITRON_NOTEBOOK_EDITOR_FOCUSED,
-					POSITRON_NOTEBOOK_OUTPUT_FOCUSED,
-					ContextKeyExpr.equals(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key, 1),
-					POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED.toNegated(),
-				),
-				weight: KeybindingWeight.EditorContrib,
-			},
 			menu: [
 				{
 					id: MenuId.PositronNotebookCellOutputActionBar,
