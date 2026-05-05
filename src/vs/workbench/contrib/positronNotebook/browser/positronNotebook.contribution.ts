@@ -1787,9 +1787,10 @@ export class CopyOutputAction extends NotebookAction2 {
 		const win = getActiveWindow();
 		const focusedElement = win.document.activeElement;
 
-		// Bail out for editable controls -- let the browser handle native copy
+		// Editable controls: execute native copy and bail out
 		if (focusedElement && (isEditableElement(focusedElement) ||
 			(isHTMLElement(focusedElement) && focusedElement.isContentEditable))) {
+			win.document.execCommand('copy');
 			return;
 		}
 
