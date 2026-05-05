@@ -1755,6 +1755,7 @@ export class CopyOutputImageAction extends NotebookAction2 {
 			id: PositronNotebookActionId.CopyOutputImage,
 			title: localize2('positronNotebook.cell.copyOutputImage', "Copy Image"),
 			icon: ThemeIcon.fromId('copy'),
+			grabFocusOnRun: false,
 			keybinding: {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyC,
 				when: ContextKeyExpr.and(
