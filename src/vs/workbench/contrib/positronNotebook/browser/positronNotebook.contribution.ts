@@ -1784,10 +1784,18 @@ export class CopyOutputAction extends NotebookAction2 {
 
 		const outputs = cell.outputs.get();
 
-		// Priority 1: If there's a text selection entirely within the output, copy it
 		const win = getActiveWindow();
-		const selection = win.document.getSelection();
 		const focusedElement = win.document.activeElement;
+
+		// Bail out for editable controls -- let the browser handle native copy
+		if (focusedElement instanceof HTMLInputElement ||
+			focusedElement instanceof HTMLTextAreaElement ||
+			(focusedElement as HTMLElement)?.isContentEditable) {
+			return;
+		}
+
+		// Priority 1: If there's a text selection entirely within the output, copy it
+		const selection = win.document.getSelection();
 		if (selection && selection.type === 'Range' && focusedElement &&
 			selection.anchorNode && selection.focusNode &&
 			focusedElement.contains(selection.anchorNode) &&
