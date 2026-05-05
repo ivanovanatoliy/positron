@@ -76,7 +76,11 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 		outputFocusedKey?.set(true);
 		selectionStateMachine.selectCell(cell, CellSelectionType.Normal);
 	}, [outputFocusedKey, selectionStateMachine, cell]);
-	const handleOutputBlur = useCallback(() => outputFocusedKey?.set(false), [outputFocusedKey]);
+	const handleOutputBlur = useCallback((e: React.FocusEvent) => {
+		if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+			outputFocusedKey?.set(false);
+		}
+	}, [outputFocusedKey]);
 	const notebookOptions = useNotebookOptions();
 	const layout = notebookOptions.getLayoutConfiguration();
 	const outputsInnerRef = React.useRef<HTMLDivElement>(null);

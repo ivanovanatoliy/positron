@@ -16,7 +16,7 @@ import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
 import { ISize } from '../../../../../base/browser/positronReactRenderer.js';
 import { IScopedContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
-import { POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
+import { POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
 import { NotebookInstanceProvider } from '../../browser/NotebookInstanceProvider.js';
 import { EnvironentProvider } from '../../browser/EnvironmentProvider.js';
 import { NotebookCodeCell } from '../../browser/notebookCells/NotebookCodeCell.js';
@@ -57,26 +57,50 @@ function pngOutputItem() {
 }
 
 describe('Notebook output focus state', () => {
-	describe('POSITRON_NOTEBOOK_OUTPUT_FOCUSED context key', () => {
-		const ctx = createTestContainer().withNotebookEditorServices().build();
+	const ctx = createTestContainer()
+		.withNotebookEditorServices()
+		.withReactServices()
+		.build();
+	const rtl = setupRTLRenderer(() => ctx.reactServices);
 
+	function renderCellWithOutput(cellInputs?: TestCellInput[]) {
+		const defaultInput: TestCellInput[] = cellInputs ?? [{
+			source: 'plot()',
+			language: 'python',
+			mime: undefined,
+			cellKind: CellKind.Code,
+			outputs: [{ outputId: 'output-1', outputs: [pngOutputItem()] }],
+		}];
+		const notebook = createTestPositronNotebookInstance(defaultInput, ctx);
+		const cells = notebook.cells.get();
+		notebook.selectionStateMachine.selectCell(cells[0], CellSelectionType.Normal);
+
+		const environmentBundle = {
+			size: observableValue<ISize>('test-size', { width: 800, height: 600 }),
+			scopedContextKeyProviderCallback: () => stubInterface<IScopedContextKeyService>({}),
+		};
+
+		rtl.render(
+			<NotebookInstanceProvider instance={notebook}>
+				<EnvironentProvider environmentBundle={environmentBundle}>
+					{cells.map(cell =>
+						<NotebookCodeCell key={cell.handleId} cell={cell as unknown as PositronNotebookCodeCell} />
+					)}
+				</EnvironentProvider>
+			</NotebookInstanceProvider>
+		);
+
+		return { cells, notebook };
+	}
+
+	describe('POSITRON_NOTEBOOK_OUTPUT_FOCUSED context key', () => {
 		it('is defined with key positronNotebookOutputFocused', () => {
 			expect(POSITRON_NOTEBOOK_OUTPUT_FOCUSED).toBeDefined();
 			expect(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key).toBe('positronNotebookOutputFocused');
 		});
 
 		it('can be bound and set on a scoped context key service', () => {
-			const cellWithImageOutput: TestCellInput = {
-				source: 'plot()',
-				language: 'python',
-				mime: undefined,
-				cellKind: CellKind.Code,
-				outputs: [{
-					outputId: 'output-1',
-					outputs: [pngOutputItem()],
-				}],
-			};
-			const notebook = createTestPositronNotebookInstance([cellWithImageOutput], ctx);
+			const { notebook } = renderCellWithOutput();
 
 			const cellElement = document.createElement('div');
 			const cellContextKeyService = notebook.scopedContextKeyService.createScoped(cellElement);
@@ -94,43 +118,6 @@ describe('Notebook output focus state', () => {
 	});
 
 	describe('Output section DOM', () => {
-		const ctx = createTestContainer()
-			.withNotebookEditorServices()
-			.withReactServices()
-			.build();
-		const rtl = setupRTLRenderer(() => ctx.reactServices);
-
-		function renderCellWithOutput() {
-			const cellWithImageOutput: TestCellInput = {
-				source: 'plot()',
-				language: 'python',
-				mime: undefined,
-				cellKind: CellKind.Code,
-				outputs: [{
-					outputId: 'output-1',
-					outputs: [pngOutputItem()],
-				}],
-			};
-			const notebook = createTestPositronNotebookInstance([cellWithImageOutput], ctx);
-			const cell = notebook.cells.get()[0];
-			notebook.selectionStateMachine.selectCell(cell, CellSelectionType.Normal);
-
-			const environmentBundle = {
-				size: observableValue<ISize>('test-size', { width: 800, height: 600 }),
-				scopedContextKeyProviderCallback: () => stubInterface<IScopedContextKeyService>({}),
-			};
-
-			rtl.render(
-				<NotebookInstanceProvider instance={notebook}>
-					<EnvironentProvider environmentBundle={environmentBundle}>
-						<NotebookCodeCell cell={cell as unknown as PositronNotebookCodeCell} />
-					</EnvironentProvider>
-				</NotebookInstanceProvider>
-			);
-
-			return { cell, notebook };
-		}
-
 		it('output section has tabIndex={0} making it focusable via Tab/click', () => {
 			renderCellWithOutput();
 
@@ -165,43 +152,6 @@ describe('Notebook output focus state', () => {
 			mockUseCellScopedContextKeyService.mockReturnValue(undefined);
 		});
 
-		const ctx = createTestContainer()
-			.withNotebookEditorServices()
-			.withReactServices()
-			.build();
-		const rtl = setupRTLRenderer(() => ctx.reactServices);
-
-		function renderCellWithOutput() {
-			const cellWithImageOutput: TestCellInput = {
-				source: 'plot()',
-				language: 'python',
-				mime: undefined,
-				cellKind: CellKind.Code,
-				outputs: [{
-					outputId: 'output-1',
-					outputs: [pngOutputItem()],
-				}],
-			};
-			const notebook = createTestPositronNotebookInstance([cellWithImageOutput], ctx);
-			const cell = notebook.cells.get()[0];
-			notebook.selectionStateMachine.selectCell(cell, CellSelectionType.Normal);
-
-			const environmentBundle = {
-				size: observableValue<ISize>('test-size', { width: 800, height: 600 }),
-				scopedContextKeyProviderCallback: () => stubInterface<IScopedContextKeyService>({}),
-			};
-
-			rtl.render(
-				<NotebookInstanceProvider instance={notebook}>
-					<EnvironentProvider environmentBundle={environmentBundle}>
-						<NotebookCodeCell cell={cell as unknown as PositronNotebookCodeCell} />
-					</EnvironentProvider>
-				</NotebookInstanceProvider>
-			);
-
-			return { cell, notebook };
-		}
-
 		it('sets positronNotebookOutputFocused to true when output section receives focus', () => {
 			renderCellWithOutput();
 
@@ -224,14 +174,8 @@ describe('Notebook output focus state', () => {
 	});
 
 	describe('Focus preservation across cells', () => {
-		const ctx = createTestContainer()
-			.withNotebookEditorServices()
-			.withReactServices()
-			.build();
-		const rtl = setupRTLRenderer(() => ctx.reactServices);
-
 		it('focusing second cell output makes it active without losing focus', () => {
-			const cells: TestCellInput[] = [
+			const { cells: notebookCells } = renderCellWithOutput([
 				{
 					source: 'plot1()',
 					language: 'python',
@@ -246,24 +190,7 @@ describe('Notebook output focus state', () => {
 					cellKind: CellKind.Code,
 					outputs: [{ outputId: 'output-2', outputs: [pngOutputItem()] }],
 				},
-			];
-			const notebook = createTestPositronNotebookInstance(cells, ctx);
-			const notebookCells = notebook.cells.get();
-			notebook.selectionStateMachine.selectCell(notebookCells[0], CellSelectionType.Normal);
-
-			const environmentBundle = {
-				size: observableValue<ISize>('test-size', { width: 800, height: 600 }),
-				scopedContextKeyProviderCallback: () => stubInterface<IScopedContextKeyService>({}),
-			};
-
-			rtl.render(
-				<NotebookInstanceProvider instance={notebook}>
-					<EnvironentProvider environmentBundle={environmentBundle}>
-						<NotebookCodeCell cell={notebookCells[0] as unknown as PositronNotebookCodeCell} />
-						<NotebookCodeCell cell={notebookCells[1] as unknown as PositronNotebookCodeCell} />
-					</EnvironentProvider>
-				</NotebookInstanceProvider>
-			);
+			]);
 
 			const outputSections = screen.getAllByTestId('cell-output');
 			outputSections[1].focus();
@@ -282,6 +209,7 @@ describe('Notebook output focus state', () => {
 
 			const whenClause = action.desc.keybinding?.when;
 			expect(whenClause).toBeDefined();
+			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_EDITOR_FOCUSED.key);
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key);
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key);
 		});
