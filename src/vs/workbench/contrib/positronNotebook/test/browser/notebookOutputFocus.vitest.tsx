@@ -6,7 +6,7 @@
 /// <reference types="vitest/globals" />
 
 import React from 'react';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { VSBuffer } from '../../../../../base/common/buffer.js';
 import { observableValue } from '../../../../../base/common/observable.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
@@ -179,10 +179,11 @@ describe('Notebook output focus state', () => {
 			outputSection.focus();
 			expect(contextKeyService.getContextKeyValue(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key)).toBe(true);
 
-			// Simulate focus moving to a child (e.g. a link in HTML output)
+			// Directly fire blur with relatedTarget inside the output section to
+			// isolate the guard logic (avoid relying on re-focus bubbling).
 			const child = document.createElement('button');
 			outputSection.appendChild(child);
-			child.focus();
+			fireEvent.blur(outputSection, { relatedTarget: child });
 
 			expect(contextKeyService.getContextKeyValue(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key)).toBe(true);
 		});
