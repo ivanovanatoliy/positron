@@ -16,7 +16,7 @@ import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
 import { ISize } from '../../../../../base/browser/positronReactRenderer.js';
 import { IScopedContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
-import { POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
+import { POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_FOCUSED } from '../../browser/ContextKeysManager.js';
 import { NotebookInstanceProvider } from '../../browser/NotebookInstanceProvider.js';
 import { EnvironentProvider } from '../../browser/EnvironmentProvider.js';
 import { NotebookCodeCell } from '../../browser/notebookCells/NotebookCodeCell.js';
@@ -40,7 +40,7 @@ vi.mock('../../browser/notebookCells/useCellContextKeys.js', () => ({
 }));
 vi.mock('../../browser/notebookCells/CellContextKeyServiceProvider.js', () => ({
 	CellScopedContextKeyServiceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-	useCellScopedContextKeyService: (...args: unknown[]) => mockUseCellScopedContextKeyService(...args),
+	useCellScopedContextKeyService: () => mockUseCellScopedContextKeyService(),
 }));
 vi.mock('../../browser/notebookCells/CellEditorMonacoWidget.js', () => ({
 	CellEditorMonacoWidget: () => <div data-testid='mock-editor' />,
@@ -84,7 +84,7 @@ describe('Notebook output focus state', () => {
 			<NotebookInstanceProvider instance={notebook}>
 				<EnvironentProvider environmentBundle={environmentBundle}>
 					{cells.map(cell =>
-						<NotebookCodeCell key={cell.handleId} cell={cell as unknown as PositronNotebookCodeCell} />
+						<NotebookCodeCell key={cell.handle} cell={cell as unknown as PositronNotebookCodeCell} />
 					)}
 				</EnvironentProvider>
 			</NotebookInstanceProvider>
@@ -220,14 +220,19 @@ describe('Notebook output focus state', () => {
 		it('declares Cmd+C keybinding when output is focused and cell has exactly one image output', () => {
 			const action = new CopyOutputImageAction();
 
-			expect(action.desc.keybinding).toBeDefined();
-			expect(action.desc.keybinding?.primary).toBe(KeyMod.CtrlCmd | KeyCode.KeyC);
+			const keybinding = action.desc.keybinding;
+			if (!keybinding || Array.isArray(keybinding)) {
+				throw new Error('Expected CopyOutputImageAction to declare a single keybinding');
+			}
 
-			const whenClause = action.desc.keybinding?.when;
+			expect(keybinding.primary).toBe(KeyMod.CtrlCmd | KeyCode.KeyC);
+
+			const whenClause = keybinding.when;
 			expect(whenClause).toBeDefined();
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_EDITOR_FOCUSED.key);
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_OUTPUT_FOCUSED.key);
 			expect(whenClause?.serialize()).toContain(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key);
+			expect(whenClause?.serialize()).toContain(`!${POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED.key}`);
 		});
 
 		it('has the correct action ID', () => {

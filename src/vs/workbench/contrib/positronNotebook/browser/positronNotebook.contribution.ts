@@ -1762,6 +1762,7 @@ export class CopyOutputImageAction extends NotebookAction2 {
 					POSITRON_NOTEBOOK_EDITOR_FOCUSED,
 					POSITRON_NOTEBOOK_OUTPUT_FOCUSED,
 					ContextKeyExpr.equals(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key, 1),
+					POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED.toNegated(),
 				),
 				weight: KeybindingWeight.EditorContrib,
 			},
