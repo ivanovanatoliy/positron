@@ -220,9 +220,9 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 				className='positron-notebook-code-cell-outputs positron-notebook-cell-outputs'
 				data-testid='cell-output'
 				tabIndex={0}
-				onFocus={handleOutputFocus}
 				onBlur={handleOutputBlur}
 				onContextMenu={handleContextMenu}
+				onFocus={handleOutputFocus}
 			>
 				<div ref={outputsInnerRef} className={positronClassNames(
 					'positron-notebook-code-cell-outputs-inner',
