@@ -10,6 +10,8 @@ import { fireEvent, screen } from '@testing-library/react';
 import { VSBuffer } from '../../../../../base/common/buffer.js';
 import { observableValue } from '../../../../../base/common/observable.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
+import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
+import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { setupRTLRenderer } from '../../../../../test/vitest/reactTestingLibrary.js';
 import { createTestContainer } from '../../../../../test/vitest/positronTestContainer.js';
 import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
@@ -238,6 +240,45 @@ describe('Notebook output focus state', () => {
 		it('has the correct action ID', () => {
 			const action = new CopyOutputAction();
 			expect(action.desc.id).toBe('positronNotebook.cell.copyOutput');
+		});
+	});
+
+	describe('CopyOutputAction behavior', () => {
+		it('writes empty string to clipboard when text outputs have empty content', async () => {
+			const notebook = createTestPositronNotebookInstance([{
+				source: 'print("")',
+				language: 'python',
+				mime: undefined,
+				cellKind: CellKind.Code,
+				outputs: [{
+					outputId: 'empty-output',
+					outputs: [{ mime: 'application/vnd.code.notebook.stdout', data: VSBuffer.fromString('') }],
+				}],
+			}], ctx);
+			const cells = notebook.cells.get();
+			notebook.selectionStateMachine.selectCell(cells[0], CellSelectionType.Normal);
+
+			const writeText = vi.fn();
+			const accessor = stubInterface<ServicesAccessor>({
+				get: (id: unknown) => {
+					if (id === IClipboardService) {
+						return { writeText };
+					}
+					return {};
+				},
+			});
+
+			// Focus a non-editable element so editable/selection guards don't trigger
+			const outputDiv = document.createElement('div');
+			document.body.appendChild(outputDiv);
+			outputDiv.tabIndex = 0;
+			outputDiv.focus();
+
+			const action = new CopyOutputAction();
+			await action.runNotebookAction(notebook, accessor);
+
+			expect(writeText).toHaveBeenCalledWith('');
+			document.body.removeChild(outputDiv);
 		});
 	});
 });
