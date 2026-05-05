@@ -53,7 +53,7 @@ import { IPYNB_VIEW_TYPE } from '../../notebook/browser/notebookBrowser.js';
 import { IPositronNotebookEditorOptions } from './positronNotebookEditorTypes.js';
 import { POSITRON_EXECUTE_CELL_COMMAND_ID, POSITRON_NOTEBOOK_EDITOR_ID, POSITRON_NOTEBOOK_EDITOR_INPUT_ID, PositronNotebookActionId, PositronNotebookCellActionBarLeftGroup, PositronNotebookCellOutputActionGroup, usingPositronNotebooks } from '../common/positronNotebookCommon.js';
 import { getActiveCell, getSelectedCells, SelectionState } from './selectionMachine.js';
-import { POSITRON_NOTEBOOK_CELL_CONTEXT_KEYS as CELL_CONTEXT_KEYS, POSITRON_NOTEBOOK_CELL_EDITOR_FOCUSED, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_CELL_HAS_OUTPUTS, POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED, POSITRON_NOTEBOOK_CELL_OUTPUT_OVERFLOWS, POSITRON_NOTEBOOK_CELL_OUTPUT_SCROLLING, POSITRON_NOTEBOOK_EXPERIMENTAL, POSITRON_NOTEBOOK_OUTPUT_IMAGE_TARGETED } from './ContextKeysManager.js';
+import { POSITRON_NOTEBOOK_CELL_CONTEXT_KEYS as CELL_CONTEXT_KEYS, POSITRON_NOTEBOOK_CELL_EDITOR_FOCUSED, POSITRON_NOTEBOOK_EDITOR_FOCUSED, POSITRON_NOTEBOOK_CELL_HAS_OUTPUTS, POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT, POSITRON_NOTEBOOK_CELL_OUTPUT_COLLAPSED, POSITRON_NOTEBOOK_CELL_OUTPUT_OVERFLOWS, POSITRON_NOTEBOOK_CELL_OUTPUT_SCROLLING, POSITRON_NOTEBOOK_EXPERIMENTAL, POSITRON_NOTEBOOK_OUTPUT_FOCUSED, POSITRON_NOTEBOOK_OUTPUT_IMAGE_TARGETED } from './ContextKeysManager.js';
 import './contrib/undoRedo/positronNotebookUndoRedo.js';
 import { registerAction2, MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { ExecuteSelectionInConsoleAction } from './ExecuteSelectionInConsoleAction.js';
@@ -1749,12 +1749,20 @@ registerAction2(class extends NotebookAction2 {
 });
 
 // Copy output image to clipboard
-registerAction2(class extends NotebookAction2 {
+export class CopyOutputImageAction extends NotebookAction2 {
 	constructor() {
 		super({
 			id: PositronNotebookActionId.CopyOutputImage,
 			title: localize2('positronNotebook.cell.copyOutputImage', "Copy Image"),
 			icon: ThemeIcon.fromId('copy'),
+			keybinding: {
+				primary: KeyMod.CtrlCmd | KeyCode.KeyC,
+				when: ContextKeyExpr.and(
+					POSITRON_NOTEBOOK_OUTPUT_FOCUSED,
+					ContextKeyExpr.greater(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key, 0),
+				),
+				weight: KeybindingWeight.EditorContrib,
+			},
 			menu: [
 				{
 					id: MenuId.PositronNotebookCellOutputActionBar,
@@ -1778,8 +1786,6 @@ registerAction2(class extends NotebookAction2 {
 					)
 				},
 			],
-			// Keybinding deferred to #12434 (output-focused state for
-			// context-dependent Cmd+C)
 		});
 	}
 
@@ -1816,7 +1822,8 @@ registerAction2(class extends NotebookAction2 {
 			notificationService.error(localize('copyImageFailed', "Failed to copy image to clipboard"));
 		}
 	}
-});
+}
+registerAction2(CopyOutputImageAction);
 
 //#endregion Cell Commands
 
