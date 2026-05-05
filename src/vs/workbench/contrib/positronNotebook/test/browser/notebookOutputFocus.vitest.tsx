@@ -223,6 +223,56 @@ describe('Notebook output focus state', () => {
 		});
 	});
 
+	describe('Focus preservation across cells', () => {
+		const ctx = createTestContainer()
+			.withNotebookEditorServices()
+			.withReactServices()
+			.build();
+		const rtl = setupRTLRenderer(() => ctx.reactServices);
+
+		it('focusing second cell output makes it active without losing focus', () => {
+			const cells: TestCellInput[] = [
+				{
+					source: 'plot1()',
+					language: 'python',
+					mime: undefined,
+					cellKind: CellKind.Code,
+					outputs: [{ outputId: 'output-1', outputs: [pngOutputItem()] }],
+				},
+				{
+					source: 'plot2()',
+					language: 'python',
+					mime: undefined,
+					cellKind: CellKind.Code,
+					outputs: [{ outputId: 'output-2', outputs: [pngOutputItem()] }],
+				},
+			];
+			const notebook = createTestPositronNotebookInstance(cells, ctx);
+			const notebookCells = notebook.cells.get();
+			notebook.selectionStateMachine.selectCell(notebookCells[0], CellSelectionType.Normal);
+
+			const environmentBundle = {
+				size: observableValue<ISize>('test-size', { width: 800, height: 600 }),
+				scopedContextKeyProviderCallback: () => stubInterface<IScopedContextKeyService>({}),
+			};
+
+			rtl.render(
+				<NotebookInstanceProvider instance={notebook}>
+					<EnvironentProvider environmentBundle={environmentBundle}>
+						<NotebookCodeCell cell={notebookCells[0] as unknown as PositronNotebookCodeCell} />
+						<NotebookCodeCell cell={notebookCells[1] as unknown as PositronNotebookCodeCell} />
+					</EnvironentProvider>
+				</NotebookInstanceProvider>
+			);
+
+			const outputSections = screen.getAllByTestId('cell-output');
+			outputSections[1].focus();
+
+			expect(outputSections[1]).toHaveFocus();
+			expect(notebookCells[1].isActive.get()).toBe(true);
+		});
+	});
+
 	describe('CopyOutputImageAction keybinding', () => {
 		it('declares Cmd+C keybinding when output is focused and cell has exactly one image output', () => {
 			const action = new CopyOutputImageAction();
