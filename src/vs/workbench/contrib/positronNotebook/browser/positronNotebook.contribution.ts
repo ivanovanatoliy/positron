@@ -17,7 +17,7 @@ import './contrib/visualize/VisualizeAction.js';
 import { isCopyImageMenuArg, toBase64DataUrl } from './copyImageUtils.js';
 import { isParsedTextOutput } from './getOutputContents.js';
 import { removeAnsiEscapeCodes } from '../../../../base/common/strings.js';
-import { getActiveWindow } from '../../../../base/browser/dom.js';
+import { getActiveWindow, isEditableElement } from '../../../../base/browser/dom.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -1788,9 +1788,7 @@ export class CopyOutputAction extends NotebookAction2 {
 		const focusedElement = win.document.activeElement;
 
 		// Bail out for editable controls -- let the browser handle native copy
-		if (focusedElement instanceof HTMLInputElement ||
-			focusedElement instanceof HTMLTextAreaElement ||
-			(focusedElement as HTMLElement)?.isContentEditable) {
+		if (focusedElement && isEditableElement(focusedElement)) {
 			return;
 		}
 
