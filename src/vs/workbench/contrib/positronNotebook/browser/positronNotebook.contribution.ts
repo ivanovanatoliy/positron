@@ -1759,7 +1759,7 @@ export class CopyOutputImageAction extends NotebookAction2 {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyC,
 				when: ContextKeyExpr.and(
 					POSITRON_NOTEBOOK_OUTPUT_FOCUSED,
-					ContextKeyExpr.greater(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key, 0),
+					ContextKeyExpr.equals(POSITRON_NOTEBOOK_CELL_IMAGE_OUTPUT_COUNT.key, 1),
 				),
 				weight: KeybindingWeight.EditorContrib,
 			},

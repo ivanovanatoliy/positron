@@ -224,7 +224,7 @@ describe('Notebook output focus state', () => {
 	});
 
 	describe('CopyOutputImageAction keybinding', () => {
-		it('declares Cmd+C keybinding when output is focused and cell has image output', () => {
+		it('declares Cmd+C keybinding when output is focused and cell has exactly one image output', () => {
 			const action = new CopyOutputImageAction();
 
 			expect(action.desc.keybinding).toBeDefined();

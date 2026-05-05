@@ -40,6 +40,7 @@ import { useScrollingIndicator } from './useScrollingIndicator.js';
 import { CellOutputActionBar } from './CellOutputActionBar.js';
 import { Button } from '../../../../../base/browser/ui/positronComponents/button/button.js';
 import { HorizontalSplitter, HorizontalSplitterResizeParams } from '../../../../../base/browser/ui/positronComponents/splitters/horizontalSplitter.js';
+import { CellSelectionType } from '../selectionMachine.js';
 
 /** The minimum height (pixels) that scrollable outputs can be resized to. */
 const MINIMUM_SCROLLABLE_OUTPUT_HEIGHT = 50;
@@ -70,7 +71,11 @@ const CellOutputsSection = React.memo(function CellOutputsSection({ cell, output
 		() => contextKeyService ? POSITRON_NOTEBOOK_OUTPUT_FOCUSED.bindTo(contextKeyService) : undefined,
 		[contextKeyService]
 	);
-	const handleOutputFocus = useCallback(() => outputFocusedKey?.set(true), [outputFocusedKey]);
+	const { selectionStateMachine } = useNotebookInstance();
+	const handleOutputFocus = useCallback(() => {
+		outputFocusedKey?.set(true);
+		selectionStateMachine.selectCell(cell, CellSelectionType.Normal);
+	}, [outputFocusedKey, selectionStateMachine, cell]);
 	const handleOutputBlur = useCallback(() => outputFocusedKey?.set(false), [outputFocusedKey]);
 	const notebookOptions = useNotebookOptions();
 	const layout = notebookOptions.getLayoutConfiguration();
